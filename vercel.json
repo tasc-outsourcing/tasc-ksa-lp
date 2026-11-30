@@ -167,6 +167,10 @@
     {
       "source": "/thank-you-candidate/",
       "destination": "/thank-you-candidate/index.html"
+    },
+    {
+      "source": "/ksa-recruitment-agency/",
+      "destination": "/ksa-recruitment-agency/index.html"
     }
   ],
   "redirects": [
@@ -178,6 +182,11 @@
     {
       "source": "/thank-you-candidate",
       "destination": "/thank-you-candidate/",
+      "permanent": false
+    },
+    {
+      "source": "/ksa-recruitment-agency",
+      "destination": "/ksa-recruitment-agency/",
       "permanent": false
     }
   ]
