@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//TASC Outsourcing//Hiring cost webinar 2027//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:hiring-cost-webinar-2027@lp.tascoutsourcing.sa
+DTSTAMP:20261208T120000Z
+DTSTART:20270119T080000Z
+DTEND:20270119T090000Z
+SUMMARY:Cutting the cost of hiring in 2027: what Saudi HR leaders are doing differently
+DESCRIPTION:Free live webinar from TASC Outsourcing. 45 minutes plus live Q&A. Your personal joining link is in your registration email. https://lp.tascoutsourcing.sa/hiring-cost-webinar-2027/
+URL:https://lp.tascoutsourcing.sa/hiring-cost-webinar-2027/
+LOCATION:Online (Zoho Webinar\, joining link in your registration email)
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+END:VEVENT
+END:VCALENDAR

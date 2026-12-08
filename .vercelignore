@@ -27,3 +27,7 @@ enterprise-rpo/*.png
 enterprise-rpo/*.jpg
 enterprise-rpo/*.svg
 enterprise-rpo/rpo-microsite-revised.html
+
+# Hiring cost webinar 2027: notes and tests are not served.
+hiring-cost-webinar-2027/README.md
+hiring-cost-webinar-2027/tests/
