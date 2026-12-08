@@ -171,6 +171,14 @@
     {
       "source": "/ksa-recruitment-agency/",
       "destination": "/ksa-recruitment-agency/index.html"
+    },
+    {
+      "source": "/hiring-cost-webinar-2027/",
+      "destination": "/hiring-cost-webinar-2027/index.html"
+    },
+    {
+      "source": "/hiring-cost-webinar-2027/thank-you/",
+      "destination": "/hiring-cost-webinar-2027/thank-you/index.html"
     }
   ],
   "redirects": [
@@ -187,6 +195,16 @@
     {
       "source": "/ksa-recruitment-agency",
       "destination": "/ksa-recruitment-agency/",
+      "permanent": false
+    },
+    {
+      "source": "/hiring-cost-webinar-2027",
+      "destination": "/hiring-cost-webinar-2027/",
+      "permanent": false
+    },
+    {
+      "source": "/hiring-cost-webinar-2027/thank-you",
+      "destination": "/hiring-cost-webinar-2027/thank-you/",
       "permanent": false
     }
   ]
