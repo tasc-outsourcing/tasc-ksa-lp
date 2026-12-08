@@ -641,6 +641,24 @@
     });
   }
 
+  // ---------- Sticky call to action (phones) ----------
+  // The bottom bar is hidden while the form is on screen, so it never covers a field being filled in.
+  // CSS shows the bar on phones only. Without IntersectionObserver the bar simply stays visible.
+
+  function initStickyCta(doc, win) {
+    var bar = doc.getElementById("sticky-cta");
+    var form = doc.getElementById("form");
+    if (!bar || !form || typeof win.IntersectionObserver !== "function") return null;
+    var observer = new win.IntersectionObserver(function (entries) {
+      var entry = entries[entries.length - 1];
+      if (!entry) return;
+      if (entry.isIntersecting) bar.classList.add("is-hidden");
+      else bar.classList.remove("is-hidden");
+    }, { threshold: 0 });
+    observer.observe(form);
+    return observer;
+  }
+
   // ---------- Thank-you page ----------
   // "thank-you" mode: counts webinar_registration once per session, and only after a valid submit
   // on the landing page in the same tab (noted in sessionStorage), so a reload, a bookmark or a
@@ -710,6 +728,7 @@
     resolveTimezone: resolveTimezone,
     validateForm: validateForm,
     initForm: initForm,
+    initStickyCta: initStickyCta,
     initThankYou: initThankYou
   };
 
@@ -718,7 +737,10 @@
     win.TascHiringWebinarLP = api;
     function start() {
       if (doc.body && doc.body.dataset && doc.body.dataset.page === "thank-you") initThankYou(doc, win);
-      else initForm(doc, win);
+      else {
+        initForm(doc, win);
+        initStickyCta(doc, win);
+      }
     }
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start);
     else start();

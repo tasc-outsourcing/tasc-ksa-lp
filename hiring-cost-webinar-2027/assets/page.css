@@ -36,6 +36,7 @@
   line-height:1.6;
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media (prefers-reduced-motion:reduce){.hc-stickybar{transition:none}}
 .hc *,.hc *::before,.hc *::after{box-sizing:border-box}
 .hc img{max-width:100%;display:block}
 
@@ -58,9 +59,15 @@
 .hc-note b{color:var(--hc-ink);font-weight:600}
 
 /* ---------- Header ---------- */
-.hc-header{border-bottom:1px solid var(--hc-line);padding-inline:max(var(--space-24),calc((100% - var(--container)) / 2 + var(--space-24)))}
+.hc-header{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--hc-line);padding-inline:max(var(--space-24),calc((100% - var(--container)) / 2 + var(--space-24)))}
 .hc-header .lp-header__logo img{height:36px;width:auto}
 .hc-header__meta{font-size:13px;line-height:18px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--hc-muted);white-space:nowrap}
+
+/* Sticky header on desktop and tablet keeps "Register free" in view; the form's top clears it when the link scrolls there. */
+#form{scroll-margin-top:96px}
+
+/* ---------- Sticky call to action on phones (hidden on wider screens) ---------- */
+.hc-stickybar{display:none}
 
 /* ---------- Hero: soft panel (copy and photo) across two thirds, form card in the last third ---------- */
 .hc-hero{padding:var(--space-32) var(--space-24) var(--space-64)}
@@ -230,6 +237,18 @@
 }
 @media (max-width:760px){
   .hc{font-size:16px}
+  /* Phones: the header scrolls away and a bottom bar carries the call to action instead. */
+  .hc-header{position:relative}
+  #form{scroll-margin-top:var(--spacing-xl)}
+  .hc-stickybar{position:fixed;z-index:60;left:var(--spacing-lg);right:var(--spacing-lg);bottom:calc(var(--spacing-lg) + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-lg);padding:var(--spacing-md) var(--spacing-md) var(--spacing-md) var(--spacing-xl);border-radius:var(--radius-md);background:var(--hc-navy);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,46,64,.28);transition:transform .25s ease,opacity .25s ease}
+  .hc-stickybar.is-hidden{transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none;visibility:hidden}
+  .hc-stickybar__text{display:flex;align-items:center;gap:var(--spacing-lg);min-width:0}
+  .hc-stickybar__text b{display:block;font-size:14px;line-height:18px;font-weight:600}
+  .hc-stickybar__text b+span{display:block;font-size:13px;line-height:18px;color:#cfe0e6}
+  .hc-stickybar .lp-btn{flex:none;background:#fff;color:var(--hc-navy)}
+  .hc-stickybar .lp-btn:hover{background:var(--hc-soft)}
+  /* Room under the footer so the bar never covers the privacy link. */
+  .hc-footer{padding-bottom:calc(var(--space-32) + 76px)}
   .hc-header__meta{display:none}
   .hc-header{padding-inline:var(--space-20)}
   .hc-header .lp-header__logo img{height:30px}

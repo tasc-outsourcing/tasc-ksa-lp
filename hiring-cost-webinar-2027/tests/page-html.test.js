@@ -169,3 +169,12 @@ test("every asset the pages reference exists", () => {
     });
   });
 });
+
+test("a sticky call to action is on the page: sticky header on wide screens, bottom bar on phones, both linking to the form", () => {
+  const bar = (html.match(/<div class="hc-stickybar" id="sticky-cta">[\s\S]*?<\/div>/) || [""])[0];
+  assert.ok(bar, "sticky bar markup");
+  assert.match(bar, /<a class="lp-btn lp-btn--sm" href="#form">Register free<\/a>/);
+  const css = fs.readFileSync(path.join(ROOT, "assets/page.css"), "utf8");
+  assert.match(css, /\.hc-header\{position:sticky;top:0;/);
+  assert.match(css, /\.hc-stickybar\{position:fixed;/);
+});

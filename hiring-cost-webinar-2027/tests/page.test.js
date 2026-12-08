@@ -882,3 +882,30 @@ test("initThankYou survives a throwing storage and creates dataLayer", () => {
   assert.deepEqual(win.dataLayer.map((e) => e.event), ["webinar_thank_you_view", "webinar_registration"]);
   assert.equal(registrationPushes(win)[0].webinar_tracker, "lp-direct");
 });
+
+// ---------- Sticky call to action ----------
+
+test("the sticky bar hides while the form is on screen and comes back when it scrolls away", () => {
+  const dom = buildDom();
+  const bar = { classes: new Set(), classList: null };
+  bar.classList = { add: (c) => bar.classes.add(c), remove: (c) => bar.classes.delete(c) };
+  dom.doc.elements["sticky-cta"] = bar;
+  let callback = null;
+  let observed = null;
+  const win = buildWin();
+  win.IntersectionObserver = function (cb) { callback = cb; this.observe = (el) => { observed = el; }; };
+  assert.ok(page.initStickyCta(dom.doc, win));
+  assert.equal(observed, dom.form);
+  callback([{ isIntersecting: true }]);
+  assert.ok(bar.classes.has("is-hidden"));
+  callback([{ isIntersecting: false }]);
+  assert.ok(!bar.classes.has("is-hidden"));
+});
+
+test("the sticky bar is left alone without IntersectionObserver or without the bar", () => {
+  const dom = buildDom();
+  assert.equal(page.initStickyCta(dom.doc, buildWin()), null, "no IntersectionObserver");
+  const win = buildWin();
+  win.IntersectionObserver = function () { this.observe = () => {}; };
+  assert.equal(page.initStickyCta(dom.doc, win), null, "no #sticky-cta element");
+});
