@@ -28,7 +28,7 @@ All asset URLs are absolute (`/hiring-cost-webinar-2027/assets/...`), so the pag
 | `assets/tokens.css`, `assets/bundle.css` | Copies of the TASC Landing Page Design System (`tcs-lp/design-system`), frozen for this page |
 | `assets/fonts/figtree-latin.woff2` | Figtree, copied from the RPO microsite |
 | `assets/tasc-logo.svg`, `assets/tasc-logo-white.svg`, `assets/favicon.svg` | Master TASC logo and mark from the design system (never redraw them) |
-| `assets/hero.webp`, `session.webp`, `band.webp`, `cta.webp` | Section photos (see "Images") |
+| `assets/hero.webp`, `session.webp`, `band.webp`, `cta.webp` | Section photos from the TASC website image library (see "Images") |
 | `assets/share-1200x630.jpg` | Open Graph and Twitter share image |
 | `assets/hiring-cost-webinar-2027.ics` | "Add to calendar" file: 19 Jan 2027, 08:00 to 09:00 UTC |
 | `tests/page.test.js` | Unit tests for `page.js` |
@@ -38,7 +38,7 @@ All asset URLs are absolute (`/hiring-cost-webinar-2027/assets/...`), so the pag
 ## The form
 
 - `POST` to `https://webinar.zoho.com/meeting/WebForm`, `accept-charset="UTF-8"`, a normal full-page post. No Zoho iframe.
-- Hidden fields: `xnQsjsdp`, `zc_gad`, `xmIwtLD`, `actionType`, `returnURL`, `sysId` (`5800854000000034012`), `isEmbedForm`, `sourcetrackingId`, `timezone`, `REGISTRATIONCF16`. The two long tokens come as a pair from Zoho's form source for this webinar (copied 8 Dec 2026). If you ever replace them, replace both from the same snippet.
+- Hidden fields: `xnQsjsdp`, `zc_gad`, `xmIwtLD`, `actionType`, `returnURL` (the thank-you page; see "Conversion events"), `sysId` (`5800854000000034012`), `isEmbedForm`, `sourcetrackingId`, `timezone`, `REGISTRATIONCF16`. The two long tokens come as a pair from Zoho's form source for this webinar (copied 8 Dec 2026). If you ever replace them, replace both from the same snippet.
 - Required on the page: first name, last name, work email, company, job title (Zoho has it optional; the team qualifies on it) and hiring plans (`REGISTRATIONCF15`). Mobile, employees and country are optional.
 - Select values are Zoho option IDs, not label text.
 - Country shows a short list plus "Other country", which reveals Zoho's full list. Only one `REGISTRATIONCF4` select is enabled when the form posts.
@@ -115,35 +115,40 @@ Do not change or reuse an existing tracker's ID once registrations have started.
 
 The pages push events to `window.dataLayer`; GTM decides which tags fire. No tag or pixel code is hard-coded in the pages.
 
+Conversions count on the **thank-you page view**, TASC's standard (Damian, 8 Dec 2026; this replaces the brief's submit-time conversion). `CONVERSION_ON` in `assets/page.js` is `'thank-you'`.
+
 | Event | Pushed when | Fields |
 |---|---|---|
-| `webinar_registration` | A valid submit, just before the form posts | `webinar_id` (`1054020764`), `webinar_tracker` (tracker name), `webinar_hiring_plans` (the hiring plans answer label), `page_language: 'en'` |
-| `webinar_thank_you_view` | Every thank-you page view (never a conversion) | `webinar_id`, `page_language: 'en'` |
+| `webinar_form_submit` | A valid submit on the landing page, just before the form posts. Not a conversion: use it to check the redirect works (submits vs registrations) | `webinar_id` (`1054020764`), `webinar_tracker`, `webinar_hiring_plans`, `page_language: 'en'` |
+| `webinar_thank_you_view` | Every thank-you page view | `webinar_id`, `page_language: 'en'` |
+| `webinar_registration` | **The conversion.** On the thank-you page, once per session, only after a valid submit in the same tab | `webinar_id`, `webinar_tracker`, `webinar_hiring_plans` (the hiring plans answer label), `page_language: 'en'` |
 
-`CONVERSION_ON` in `assets/page.js` is `'submit'`: `returnURL` stays `https://webinar.zoho.com/postregister`, and on a valid submit the page disables the button, pushes `webinar_registration` with an `eventCallback` and `eventTimeout: 2000`, then posts the form once, when GTM reports its tags have fired or after 2 seconds, whichever comes first. Zoho ignored a custom returnURL on the Saudization page, so keep `'submit'`. If Zoho's own setting "Redirect registrants to a custom page after registration" is set to the thank-you page, registrants land there with no code change, and the conversion still counts only once, on submit.
+How it works: `returnURL` is the thank-you page. On a valid submit the page notes the tracker and hiring plans answer in `sessionStorage` (key `tascHiringWebinarSubmitted`), pushes `webinar_form_submit` with an `eventCallback` and `eventTimeout: 2000`, then posts once, when GTM calls back or after 2 seconds. The thank-you page pushes `webinar_registration` when that note is there and the conversion has not been counted yet (key `tascHiringWebinarConverted`), so a reload, a bookmark or a direct visit does not count. If the browser blocks storage the view is counted with the default tracker.
+
+**Risk: the redirect.** On the Saudization webinar (28 Nov 2026) Zoho ignored the `returnURL` in the post and showed its own confirmation page. If that happens here, registrants never reach the thank-you page and no conversion counts. Before ads start, turn on Zoho Webinar > Registration Setup > Other Configurations > "Redirect registrants to a custom page after registration" with `https://lp.tascoutsourcing.sa/hiring-cost-webinar-2027/thank-you/`, then confirm with a test registration that it lands there and `webinar_registration` fires. If Zoho cannot redirect, set `CONVERSION_ON = 'submit'`: `returnURL` goes back to Zoho's page and `webinar_registration` fires on submit instead (the thank-you page then counts nothing). The GTM trigger stays the same custom event in both modes.
 
 ### GTM setup (owner: Sourav)
 
-To do in GTM-WQPBQDK, triggered by the custom event `webinar_registration`:
+To do in GTM-WQPBQDK, triggered by the custom event `webinar_registration` (fired on the thank-you page):
 
 - LinkedIn Insight Tag conversion "Webinar registration" for the TASC KSA ad account 514962730. TODO: the conversion does not exist in this repo; create it and add its ID to the GTM tag.
 - Meta Pixel `Lead` event.
 - Optional: GA4 event with `webinar_tracker` and `webinar_hiring_plans` as parameters.
 
-Do not fire any of them on `webinar_thank_you_view`.
+Do not fire conversion tags on `webinar_form_submit` or `webinar_thank_you_view`.
 
 ## Images
 
-Real photography only (no AI-looking images), mixed nationalities. Planned sources, from the brief:
+Real photography from the TASC website image library (OneDrive `08 Webinar/08 Images`), mixed nationalities. No AI-looking images. Converted to WebP at the sizes used.
 
-| File | Source |
-|---|---|
-| `hero.webp` | OneDrive `08 Webinar/08 Images/sol__recruitment-process-outsourcing-rpo__hero.webp` |
-| `session.webp` | `sol__recruitment-process-outsourcing-rpo__section.webp` |
-| `band.webp` | `sol__riyadh__hero.webp` |
-| `cta.webp` | `sol__recruitment-process-outsourcing-rpo__whoweworkwith-bg.webp` |
+| File | Source | Size |
+|---|---|---|
+| `hero.webp` | `sol__recruitment-process-outsourcing-rpo__hero.webp` (mixed team of four with a tablet) | 1200x1600 |
+| `session.webp` | `sol__recruitment-process-outsourcing-rpo__section.webp` (presenter briefing a team) | 960x1067 |
+| `band.webp` | `sol__riyadh__hero.webp` (KAFD towers), under a navy overlay | 900x1200 |
+| `cta.webp` | `sol__recruitment-process-outsourcing-rpo__whoweworkwith-bg.webp`, under a navy overlay | 1920x933 |
 
-Until the OneDrive files are copied in, these files hold stand-ins from the RPO microsite assets.
+`share-1200x630.jpg` is the hero photo with the title and date, built as a static HTML board (Figtree, the local hero photo and logo) and captured with headless Chromium at 1200x630, saved as JPG at quality 85. LinkedIn and Meta cache share images, so re-scrape the URL in their post inspector tools after a change.
 
 ## Run the tests
 

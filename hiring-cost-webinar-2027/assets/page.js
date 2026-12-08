@@ -42,13 +42,17 @@
   var CAMPAIGN_REFERENCE_MAX = 100;
 
   // ---------- Conversion setting ----------
-  // "submit": on a valid submit, push webinar_registration to the dataLayer, then post to Zoho
-  //   once GTM calls back (or after 2 seconds). Zoho shows its own confirmation page, unless
-  //   Zoho's "Redirect registrants to a custom page after registration" sends people to THANK_YOU_URL.
-  // "thank-you": post with returnURL = THANK_YOU_URL and push webinar_registration on the
-  //   thank-you page instead. Not usable as things stand: on the Saudization webinar (28 Nov 2026)
-  //   Zoho ignored a custom returnURL and showed its own confirmation page.
-  var CONVERSION_ON = "submit";
+  // "thank-you" (TASC's standard, chosen by Damian on 8 Dec 2026): returnURL = THANK_YOU_URL. On a
+  //   valid submit the page pushes webinar_form_submit (not a conversion), notes the submit in
+  //   sessionStorage, and posts to Zoho once GTM calls back (or after 2 seconds). The thank-you page
+  //   pushes webinar_registration, once per session, only after a noted submit.
+  //   RISK: on the Saudization webinar (28 Nov 2026) Zoho ignored a custom returnURL and showed its
+  //   own confirmation page. Registrants only reach the thank-you page, and conversions only count,
+  //   when Zoho's setting "Redirect registrants to a custom page after registration" points to
+  //   THANK_YOU_URL. Test it with a real registration before ads start.
+  // "submit": returnURL stays Zoho's; the page pushes webinar_registration on a valid submit
+  //   instead, and the thank-you page counts nothing. The fallback if Zoho cannot redirect.
+  var CONVERSION_ON = "thank-you";
   var ZOHO_RETURN_URL = "https://webinar.zoho.com/postregister";
   var THANK_YOU_URL = "https://lp.tascoutsourcing.sa/hiring-cost-webinar-2027/thank-you/";
   var WEBINAR_ID = "1054020764";
@@ -73,6 +77,7 @@
   var EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
   var UTM_KEYS = ["source", "medium", "campaign", "content"];
   var UTM_STORAGE_KEY = "tascHiringWebinarUtm";
+  var SUBMITTED_STORAGE_KEY = "tascHiringWebinarSubmitted";
   var CONVERTED_STORAGE_KEY = "tascHiringWebinarConverted";
   var SUBMIT_FALLBACK_MS = 2000;
   var ANNOUNCE_DELAY_MS = 50; // live region: empty it, then write, so a repeated message is read again
@@ -590,18 +595,21 @@
       clearAnnouncement();
       trimTextFields();
       setHiddenFields();
-      if (returnInput) returnInput.value = mode === "thank-you" ? THANK_YOU_URL : ZOHO_RETURN_URL;
+      var thankYouMode = mode === "thank-you";
+      if (returnInput) returnInput.value = thankYouMode ? THANK_YOU_URL : ZOHO_RETURN_URL;
       submitting = true;
       if (button) button.disabled = true;
-      if (mode !== "submit") return; // native post; the thank-you page records the conversion
+      var plansLabel = selectedLabel(plans);
+      // Noted for the thank-you page, which counts the conversion in "thank-you" mode.
+      if (thankYouMode) storageSet(storage, SUBMITTED_STORAGE_KEY, JSON.stringify({ tracker: tracker.name, plans: plansLabel }));
 
       event.preventDefault();
       var post = postOnce();
       pushToDataLayer(win, {
-        event: "webinar_registration",
+        event: thankYouMode ? "webinar_form_submit" : "webinar_registration",
         webinar_id: WEBINAR_ID,
         webinar_tracker: tracker.name,
-        webinar_hiring_plans: selectedLabel(plans),
+        webinar_hiring_plans: plansLabel,
         page_language: PAGE_LANGUAGE,
         eventCallback: post,
         eventTimeout: SUBMIT_FALLBACK_MS
@@ -634,15 +642,48 @@
   }
 
   // ---------- Thank-you page ----------
-  // Never counts a conversion in "submit" mode: the thank-you view is only a page view.
+  // "thank-you" mode: counts webinar_registration once per session, and only after a valid submit
+  // on the landing page in the same tab (noted in sessionStorage), so a reload, a bookmark or a
+  // direct visit is not counted. If storage is blocked the submit cannot be checked, so the view
+  // is counted with the default tracker. "submit" mode: the view is only a page view.
+
+  function readSubmitted(storage) {
+    var raw = storageGet(storage, SUBMITTED_STORAGE_KEY);
+    if (!raw) return null;
+    try {
+      var data = JSON.parse(raw);
+      return data && typeof data === "object" ? data : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function storageWorks(storage) {
+    if (!storage) return false;
+    try {
+      storage.getItem(CONVERTED_STORAGE_KEY);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   function initThankYou(doc, win, options) {
     var storage = getStorage(win);
     pushToDataLayer(win, { event: "webinar_thank_you_view", webinar_id: WEBINAR_ID, page_language: PAGE_LANGUAGE });
     if (conversionMode(options) !== "thank-you") return;
-    if (storageGet(storage, CONVERTED_STORAGE_KEY)) return; // already counted this session
-    var tracker = resolveTracker(readStoredUtms(storage));
-    pushToDataLayer(win, { event: "webinar_registration", webinar_id: WEBINAR_ID, webinar_tracker: tracker.name, page_language: PAGE_LANGUAGE });
+    var canCheck = storageWorks(storage);
+    if (canCheck && storageGet(storage, CONVERTED_STORAGE_KEY)) return; // already counted this session
+    var submitted = readSubmitted(storage);
+    if (canCheck && !submitted) return; // no submit from the landing page in this tab
+    var trackerName = submitted && submitted.tracker ? String(submitted.tracker) : resolveTracker(readStoredUtms(storage)).name;
+    pushToDataLayer(win, {
+      event: "webinar_registration",
+      webinar_id: WEBINAR_ID,
+      webinar_tracker: trackerName,
+      webinar_hiring_plans: submitted && submitted.plans ? String(submitted.plans) : "",
+      page_language: PAGE_LANGUAGE
+    });
     storageSet(storage, CONVERTED_STORAGE_KEY, "1");
   }
 

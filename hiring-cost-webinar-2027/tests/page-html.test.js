@@ -39,7 +39,7 @@ test("every hidden field from the brief is sent, with the brief's values", () =>
     zc_gad: "",
     xmIwtLD: "zkms1151090000001422815080a5b541ebd1686f06c1326b82bf112edb725149de41140f78b501751b8eeec9ac0b204496862a92038916cdceaf",
     actionType: "UmVnaXN0cmF0aW9ucw==",
-    returnURL: page.ZOHO_RETURN_URL,
+    returnURL: page.THANK_YOU_URL, // TASC standard: conversions count on the thank-you page
     sysId: "5800854000000034012",
     isEmbedForm: "true",
     sourcetrackingId: page.DEFAULT_TRACKER.id, // never empty, even without the script
@@ -145,13 +145,13 @@ test("both pages load GTM-WQPBQDK and page.js, and are noindex", () => {
   });
 });
 
-test("the thank-you page has the brief's copy, calendar file and RPO link, and never counts a conversion", () => {
+test("the thank-you page has the brief's copy, calendar file and RPO link, and counts the conversion", () => {
   assert.match(thanks, /<body class="lp hc" data-page="thank-you">/);
   assert.match(thanks, /<h1 class="hc-hero__title">You're registered<\/h1>/);
   assert.ok(text(thanks).includes("Your joining link is on its way to your inbox, with a calendar invite. Add Tuesday 19 January, 11:00 KSA to your diary now."));
   assert.match(thanks, /href="\/hiring-cost-webinar-2027\/assets\/hiring-cost-webinar-2027\.ics" download/);
   assert.match(thanks, /href="https:\/\/tascoutsourcing\.sa\/services\/recruitment-process-outsourcing\/\?utm_source=website&amp;utm_medium=webinar-thankyou&amp;utm_campaign=hiring-cost-webinar-2027"/);
-  assert.equal(page.CONVERSION_ON, "submit");
+  assert.equal(page.CONVERSION_ON, "thank-you");
 });
 
 test("the calendar file is 19 Jan 2027, 08:00 to 09:00 UTC, with the page URL", () => {

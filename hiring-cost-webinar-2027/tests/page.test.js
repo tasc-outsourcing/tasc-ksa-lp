@@ -201,6 +201,11 @@ function registrationPushes(win) {
   return (win.dataLayer || []).filter((e) => e.event === "webinar_registration");
 }
 
+// In the default "thank-you" mode the landing page pushes webinar_form_submit (not a conversion).
+function submitPushes(win) {
+  return (win.dataLayer || []).filter((e) => e.event === "webinar_form_submit");
+}
+
 // ---------- normalise ----------
 
 test("normalise trims, lower-cases and maps null or undefined to an empty string", () => {
@@ -465,8 +470,8 @@ test("validateForm treats whitespace-only values as empty", () => {
 
 // ---------- Settings ----------
 
-test("conversion settings start in submit mode with Zoho's returnURL", () => {
-  assert.equal(page.CONVERSION_ON, "submit");
+test("conversions count on the thank-you page (TASC standard), with Zoho's returnURL kept for submit mode", () => {
+  assert.equal(page.CONVERSION_ON, "thank-you");
   assert.equal(page.ZOHO_RETURN_URL, "https://webinar.zoho.com/postregister");
   assert.equal(page.THANK_YOU_URL, "https://lp.tascoutsourcing.sa/hiring-cost-webinar-2027/thank-you/");
   assert.equal(page.WEBINAR_ID, "1054020764");
@@ -580,7 +585,7 @@ test("an invalid submit shows inline errors, focuses the first invalid field and
     });
   assert.equal(dom.doc.activeElement, dom.el("f-first"));
   assert.equal(dom.form.submitCount, 0);
-  assert.equal(registrationPushes(win).length, 0);
+  assert.equal(registrationPushes(win).length + submitPushes(win).length, 0);
   assert.equal(dom.el("register-submit").disabled, false);
   assert.equal(win.timers.length, 0);
 });
@@ -647,7 +652,7 @@ test("the live region clears on input and on a valid submit", () => {
   dom.form.dispatch("submit");
   assert.equal(dom.el("form-status").textContent, "");
   assert.ok(win.timers[win.timers.length - 2].cleared, "pending message cancelled");
-  assert.equal(registrationPushes(win).length, 1);
+  assert.equal(submitPushes(win).length, 1);
 });
 
 test("the form works without the live region element", () => {
@@ -695,7 +700,7 @@ test("errors from an earlier attempt clear when the field is valid on the next s
   assert.equal(dom.doc.activeElement, dom.el("f-company"));
 });
 
-test("a valid submit pushes webinar_registration and posts once when GTM calls back", () => {
+test("a valid submit sets the thank-you returnURL, notes the submit, pushes webinar_form_submit (no conversion) and posts once when GTM calls back", () => {
   const dom = buildDom();
   const win = buildWin({ search: "?utm_source=linkedin&utm_medium=paid", timeZone: "Asia/Dubai" });
   page.initForm(dom.doc, win);
@@ -704,8 +709,11 @@ test("a valid submit pushes webinar_registration and posts once when GTM calls b
 
   assert.equal(event.defaultPrevented, true);
   assert.equal(dom.el("register-submit").disabled, true);
-  assert.equal(dom.el("zoho-return-url").value, page.ZOHO_RETURN_URL);
-  const pushes = registrationPushes(win);
+  assert.equal(dom.el("zoho-return-url").value, page.THANK_YOU_URL);
+  assert.equal(registrationPushes(win).length, 0, "the conversion is counted on the thank-you page");
+  assert.deepEqual(JSON.parse(win.sessionStorage.data.tascHiringWebinarSubmitted),
+    { tracker: "linkedin-paid", plans: "We have been asked to cut hiring costs in 2027" });
+  const pushes = submitPushes(win);
   assert.equal(pushes.length, 1);
   assert.equal(pushes[0].webinar_tracker, "linkedin-paid");
   assert.equal(pushes[0].webinar_id, "1054020764");
@@ -733,7 +741,7 @@ test("the form still posts after 2000 ms when GTM never calls eventCallback", ()
   assert.deepEqual(win.timers.map((t) => t.ms), [2000]);
   win.runTimers();
   assert.equal(dom.form.submitCount, 1);
-  registrationPushes(win)[0].eventCallback(); // a late callback does not post again
+  submitPushes(win)[0].eventCallback(); // a late callback does not post again
   assert.equal(dom.form.submitCount, 1);
 });
 
@@ -745,10 +753,10 @@ test("a double click on Register free posts exactly once", () => {
   dom.form.dispatch("submit");
   const second = dom.form.dispatch("submit");
   assert.equal(second.defaultPrevented, true);
-  assert.equal(registrationPushes(win).length, 1);
+  assert.equal(submitPushes(win).length, 1);
   assert.equal(win.timers.length, 1);
   win.runTimers();
-  registrationPushes(win)[0].eventCallback();
+  submitPushes(win)[0].eventCallback();
   assert.equal(dom.form.submitCount, 1);
 });
 
@@ -759,7 +767,7 @@ test("a valid submit creates window.dataLayer when it is missing", () => {
   fill(dom, VALID);
   dom.form.dispatch("submit");
   assert.ok(Array.isArray(win.dataLayer));
-  assert.equal(registrationPushes(win).length, 1);
+  assert.equal(submitPushes(win).length, 1);
 });
 
 test("a valid submit re-sets the tracker and time zone and trims text fields", () => {
@@ -778,7 +786,7 @@ test("a valid submit re-sets the tracker and time zone and trims text fields", (
   assert.equal(dom.el("f-email").value, "name@company.com");
   assert.equal(dom.el("f-job").value, "HR Director");
   assert.equal(dom.el("f-phone").value, "+966 50 000 0000");
-  assert.equal(registrationPushes(win)[0].webinar_tracker, "smartlead");
+  assert.equal(submitPushes(win)[0].webinar_tracker, "smartlead");
 });
 
 test("returning to the page from the back-forward cache re-enables the form", () => {
@@ -793,21 +801,27 @@ test("returning to the page from the back-forward cache re-enables the form", ()
   assert.equal(dom.el("register-submit").disabled, false);
   const again = dom.form.dispatch("submit");
   assert.equal(again.defaultPrevented, true);
-  assert.equal(registrationPushes(win).length, 2);
+  assert.equal(submitPushes(win).length, 2);
   win.runTimers();
   assert.equal(dom.form.submitCount, 2);
 });
 
-test("thank-you mode posts natively with the thank-you returnURL and no submit-time conversion", () => {
+test("submit mode (fallback) keeps Zoho's returnURL and pushes webinar_registration on submit", () => {
   const dom = buildDom();
-  const win = buildWin();
-  page.initForm(dom.doc, win, { conversionOn: "thank-you" });
+  const win = buildWin({ search: "?utm_source=hubspot&utm_medium=email" });
+  page.initForm(dom.doc, win, { conversionOn: "submit" });
   fill(dom, VALID);
   const event = dom.form.dispatch("submit");
-  assert.equal(event.defaultPrevented, false);
-  assert.equal(dom.el("zoho-return-url").value, page.THANK_YOU_URL);
-  assert.equal(registrationPushes(win).length, 0);
-  assert.equal(dom.el("register-submit").disabled, true);
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(dom.el("zoho-return-url").value, page.ZOHO_RETURN_URL);
+  assert.equal(submitPushes(win).length, 0);
+  const pushes = registrationPushes(win);
+  assert.equal(pushes.length, 1);
+  assert.equal(pushes[0].webinar_tracker, "hubspot-email");
+  assert.equal(pushes[0].webinar_hiring_plans, "We have been asked to cut hiring costs in 2027");
+  assert.equal(win.sessionStorage.data.tascHiringWebinarSubmitted, undefined);
+  pushes[0].eventCallback();
+  assert.equal(dom.form.submitCount, 1);
   assert.equal(dom.form.dispatch("submit").defaultPrevented, true, "second submit blocked");
 });
 
@@ -820,17 +834,46 @@ test("initThankYou pushes one thank-you view and no conversion in submit mode", 
   assert.deepEqual(win.dataLayer, [{ event: "webinar_thank_you_view", webinar_id: "1054020764", page_language: "en" }]);
 });
 
-test("initThankYou in thank-you mode pushes the stored tracker once per session", () => {
-  const storage = fakeStorage({ tascHiringWebinarUtm: JSON.stringify({ source: "linkedin", medium: "paid" }) });
+test("initThankYou in thank-you mode counts a noted submit once per session, with its tracker and hiring plans answer", () => {
+  const storage = fakeStorage({
+    tascHiringWebinarUtm: JSON.stringify({ source: "hubspot", medium: "email" }),
+    tascHiringWebinarSubmitted: JSON.stringify({ tracker: "linkedin-paid", plans: "Hiring is steady and we want ideas" })
+  });
   const first = buildWin({ storage });
-  page.initThankYou(buildDom({ page: "thank-you" }).doc, first, { conversionOn: "thank-you" });
+  page.initThankYou(buildDom({ page: "thank-you" }).doc, first);
   assert.deepEqual(first.dataLayer.map((e) => e.event), ["webinar_thank_you_view", "webinar_registration"]);
-  assert.deepEqual(registrationPushes(first)[0], { event: "webinar_registration", webinar_id: "1054020764", webinar_tracker: "linkedin-paid", page_language: "en" });
+  assert.deepEqual(registrationPushes(first)[0], { event: "webinar_registration", webinar_id: "1054020764", webinar_tracker: "linkedin-paid", webinar_hiring_plans: "Hiring is steady and we want ideas", page_language: "en" });
   assert.ok(storage.data.tascHiringWebinarConverted);
 
   const reload = buildWin({ storage });
   page.initThankYou(buildDom({ page: "thank-you" }).doc, reload, { conversionOn: "thank-you" });
   assert.deepEqual(reload.dataLayer.map((e) => e.event), ["webinar_thank_you_view"]);
+});
+
+test("initThankYou in thank-you mode counts nothing without a submit from the landing page (direct visit or bookmark)", () => {
+  const win = buildWin({ storage: fakeStorage({ tascHiringWebinarUtm: JSON.stringify({ source: "linkedin", medium: "paid" }) }) });
+  page.initThankYou(buildDom({ page: "thank-you" }).doc, win);
+  assert.deepEqual(win.dataLayer.map((e) => e.event), ["webinar_thank_you_view"]);
+  const corrupt = buildWin({ storage: fakeStorage({ tascHiringWebinarSubmitted: "{oops" }) });
+  page.initThankYou(buildDom({ page: "thank-you" }).doc, corrupt);
+  assert.deepEqual(corrupt.dataLayer.map((e) => e.event), ["webinar_thank_you_view"]);
+});
+
+test("landing page submit then thank-you page in the same tab counts exactly one conversion", () => {
+  const storage = fakeStorage();
+  const dom = buildDom();
+  const lp = buildWin({ search: "?utm_source=sales&utm_medium=invite", storage });
+  page.initForm(dom.doc, lp);
+  fill(dom, VALID);
+  dom.form.dispatch("submit");
+  assert.equal(registrationPushes(lp).length, 0);
+  const ty = buildWin({ storage });
+  page.initThankYou(buildDom({ page: "thank-you" }).doc, ty);
+  assert.equal(registrationPushes(ty).length, 1);
+  assert.equal(registrationPushes(ty)[0].webinar_tracker, "sales-invite");
+  const reload = buildWin({ storage });
+  page.initThankYou(buildDom({ page: "thank-you" }).doc, reload);
+  assert.equal(registrationPushes(reload).length, 0);
 });
 
 test("initThankYou survives a throwing storage and creates dataLayer", () => {
