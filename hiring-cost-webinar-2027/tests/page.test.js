@@ -37,6 +37,7 @@ const VALID = {
   EMAIL: "name@company.com",
   REGISTRATIONCF8: "Company",
   REGISTRATIONCF9: "Head of Talent Acquisition",
+  REGISTRATIONCF7: "+966 50 123 4567",
   REGISTRATIONCF15: "5800854000000034068"
 };
 
@@ -144,7 +145,7 @@ function buildDom(options) {
   field("f-email", "EMAIL", true);
   field("f-company", "REGISTRATIONCF8", true);
   field("f-job", "REGISTRATIONCF9", true);
-  field("f-phone", "REGISTRATIONCF7", false);
+  field("f-phone", "REGISTRATIONCF7", true);
   field("f-employees", "REGISTRATIONCF13", false);
   field("f-country", "REGISTRATIONCF4", false);
   const fullWrap = makeElement(doc, "country-full-field", { hidden: true }, {});
@@ -193,7 +194,7 @@ function formData(form) {
 }
 
 function fill(dom, values) {
-  const ids = { NAME: "f-first", REGISTRATIONCF1: "f-last", EMAIL: "f-email", REGISTRATIONCF8: "f-company", REGISTRATIONCF9: "f-job", REGISTRATIONCF15: "f-plans" };
+  const ids = { NAME: "f-first", REGISTRATIONCF1: "f-last", EMAIL: "f-email", REGISTRATIONCF8: "f-company", REGISTRATIONCF9: "f-job", REGISTRATIONCF7: "f-phone", REGISTRATIONCF15: "f-plans" };
   Object.keys(values).forEach((name) => { dom.el(ids[name]).value = values[name]; });
 }
 
@@ -429,19 +430,38 @@ test("MESSAGES carry the agreed wording", () => {
     EMAIL_INVALID: "Enter a valid email address, like name@company.com",
     REGISTRATIONCF8: "Enter your company name",
     REGISTRATIONCF9: "Enter your job title",
+    REGISTRATIONCF7: "Enter your mobile number",
+    PHONE_INVALID: "Enter a valid mobile number, like +966 50 123 4567",
     REGISTRATIONCF15: "Choose what best describes your hiring plans"
   });
 });
 
-test("validateForm({}) returns exactly the six required fields", () => {
+test("validateForm({}) returns exactly the seven required fields", () => {
   assert.deepEqual(page.validateForm({}), {
     NAME: page.MESSAGES.NAME,
     REGISTRATIONCF1: page.MESSAGES.REGISTRATIONCF1,
     EMAIL: page.MESSAGES.EMAIL,
     REGISTRATIONCF8: page.MESSAGES.REGISTRATIONCF8,
     REGISTRATIONCF9: page.MESSAGES.REGISTRATIONCF9,
+    REGISTRATIONCF7: page.MESSAGES.REGISTRATIONCF7,
     REGISTRATIONCF15: page.MESSAGES.REGISTRATIONCF15
   });
+});
+
+test("validateForm accepts mobile numbers with or without a country code", () => {
+  ["+966 50 123 4567", "+966501234567", "0501234567", "050 123 4567", "+971 (50) 123-4567", "+44 7700 900123", "50.123.4567"].forEach((phone) => {
+    assert.deepEqual(page.validateForm(Object.assign({}, VALID, { REGISTRATIONCF7: phone })), {}, phone);
+  });
+  assert.deepEqual(page.validateForm(Object.assign({}, VALID, { REGISTRATIONCF7: "  +966 50 123 4567  " })), {});
+});
+
+test("validateForm flags a mobile number that is too short, too long or not a number", () => {
+  ["12345", "123456", "+966 50 123 4567 8901", "not given", "050-ABC-1234", "966+501234567", "++966501234567", "+", "0501234567 ext 2"].forEach((phone) => {
+    assert.deepEqual(page.validateForm(Object.assign({}, VALID, { REGISTRATIONCF7: phone })), { REGISTRATIONCF7: page.MESSAGES.PHONE_INVALID }, phone);
+  });
+  assert.equal(page.isPhone("1234567"), true);
+  assert.equal(page.isPhone("123456789012345"), true);
+  assert.equal(page.isPhone("1234567890123456"), false);
 });
 
 test("validateForm flags a malformed email under EMAIL", () => {
@@ -463,8 +483,8 @@ test("validateForm accepts a full valid set", () => {
 });
 
 test("validateForm treats whitespace-only values as empty", () => {
-  const blank = { NAME: "  ", REGISTRATIONCF1: "\t", EMAIL: " ", REGISTRATIONCF8: "\n", REGISTRATIONCF9: " ", REGISTRATIONCF15: " " };
-  assert.deepEqual(Object.keys(page.validateForm(blank)).sort(), Object.keys(page.MESSAGES).filter((k) => k !== "EMAIL_INVALID").sort());
+  const blank = { NAME: "  ", REGISTRATIONCF1: "\t", EMAIL: " ", REGISTRATIONCF8: "\n", REGISTRATIONCF9: " ", REGISTRATIONCF7: " ", REGISTRATIONCF15: " " };
+  assert.deepEqual(Object.keys(page.validateForm(blank)).sort(), Object.keys(page.MESSAGES).filter((k) => k !== "EMAIL_INVALID" && k !== "PHONE_INVALID").sort());
   assert.equal(page.validateForm(blank).EMAIL, page.MESSAGES.EMAIL);
 });
 

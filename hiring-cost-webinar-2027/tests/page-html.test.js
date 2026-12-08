@@ -58,7 +58,7 @@ test("visible fields are in the brief's order with the right names, types, lengt
     ["EMAIL", "email", "251", true],
     ["REGISTRATIONCF8", "text", "100", true],
     ["REGISTRATIONCF9", "text", "100", true],
-    ["REGISTRATIONCF7", "tel", "100", false],
+    ["REGISTRATIONCF7", "tel", "100", true],
     ["REGISTRATIONCF13", "select", undefined, false],
     ["REGISTRATIONCF4", "select", undefined, false],
     ["REGISTRATIONCF15", "select", undefined, true]
@@ -74,7 +74,7 @@ test("visible fields are in the brief's order with the right names, types, lengt
 
 test("labels match the brief", () => {
   const labels = tags(formHtml, /<label\b[^>]*>[\s\S]*?<\/label>/g).map((l) => text(l).replace("*", "").trim());
-  assert.deepEqual(labels, ["First name", "Last name", "Work email", "Company", "Job title", "Mobile number (optional)",
+  assert.deepEqual(labels, ["First name", "Last name", "Work email", "Company", "Job title", "Mobile number",
     "Employees in Saudi Arabia", "Country", "Your country", "What best describes your hiring plans for 2027?"]);
 });
 
