@@ -131,8 +131,9 @@
               <span class="lp-error" id="f-job-error" hidden></span>
             </div>
             <div class="lp-field lp-form__full">
-              <label class="lp-label" for="f-phone">Mobile number (optional)</label>
-              <input class="lp-input" type="tel" id="f-phone" name="REGISTRATIONCF7" maxlength="100" autocomplete="tel" aria-describedby="f-phone-hint">
+              <label class="lp-label" for="f-phone">Mobile number<span class="lp-req">*</span></label>
+              <input class="lp-input" type="tel" id="f-phone" name="REGISTRATIONCF7" maxlength="100" autocomplete="tel" inputmode="tel" required aria-describedby="f-phone-error f-phone-hint">
+              <span class="lp-error" id="f-phone-error" hidden></span>
               <span class="hc-hint" id="f-phone-hint">So our team can send you the recording on WhatsApp if you prefer. [hint wording to confirm]</span>
             </div>
             <div class="lp-field hc-field--pair">

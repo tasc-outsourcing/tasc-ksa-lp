@@ -39,7 +39,7 @@ All asset URLs are absolute (`/hiring-cost-webinar-2027/assets/...`), so the pag
 
 - `POST` to `https://webinar.zoho.com/meeting/WebForm`, `accept-charset="UTF-8"`, a normal full-page post. No Zoho iframe.
 - Hidden fields: `xnQsjsdp`, `zc_gad`, `xmIwtLD`, `actionType`, `returnURL` (the thank-you page; see "Conversion events"), `sysId` (`5800854000000034012`), `isEmbedForm`, `sourcetrackingId`, `timezone`, `REGISTRATIONCF16`. The two long tokens come as a pair from Zoho's form source for this webinar (copied 8 Dec 2026). If you ever replace them, replace both from the same snippet.
-- Required on the page: first name, last name, work email, company, job title (Zoho has it optional; the team qualifies on it) and hiring plans (`REGISTRATIONCF15`). Mobile, employees and country are optional.
+- Required on the page: first name, last name, work email, company, job title (Zoho has it optional; the team qualifies on it), mobile number (`REGISTRATIONCF7`, required since 8 Dec at Damian's request; 7 to 15 digits, optional leading +, country code not required) and hiring plans (`REGISTRATIONCF15`). Employees and country are optional.
 - Select values are Zoho option IDs, not label text.
 - Country shows a short list plus "Other country", which reveals Zoho's full list. Only one `REGISTRATIONCF4` select is enabled when the form posts.
 - `timezone` is the visitor's IANA zone when it is in Zoho's list (legacy names are mapped), otherwise `Asia/Riyadh`.
